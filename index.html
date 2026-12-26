@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FE Gen4 Predictor 2027</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #0b0f19; --card: #141b2d; --card-border: #222d47;
+      --accent: #00e5ff; --text: #f1f5f9; --muted: #94a3b8;
+      --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      padding: 16px; border-bottom: 1px solid var(--card-border);
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; letter-spacing: 0.5px; color: var(--accent); }
+    .badge { background: rgba(0,229,255,0.15); color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    h2 { margin: 0 0 12px 0; font-size: 1rem; color: #fff; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; margin-top: 12px; font-weight: 600; }
+    select, input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--card-border); background: #0d1322; color: var(--text); font-size: 0.95rem;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--accent); }
+    button {
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      background: var(--accent); color: #05101a; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-top: 16px;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--card-border); }
+    .scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .score-box { background: #0d1322; border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; text-align: center; }
+    .score-box .name { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    .score-box .pts { font-size: 1.8rem; font-weight: 800; color: var(--accent); margin: 4px 0; }
+    .score-box .wins { font-size: 0.75rem; color: var(--green); }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #0f172a; border-top: 1px solid var(--card-border);
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
+    }
+    .nav button { margin: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 12px 4px; font-size: 0.78rem; font-weight: 600; }
+    .nav button.active { color: var(--accent); border-top: 2px solid var(--accent); background: rgba(0,229,255,0.06); }
+    .hidden { display: none !important; }
+    .pill-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .pill { padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; background: #0d1322; border: 1px solid var(--card-border); color: var(--muted); cursor: pointer; user-select: none; }
+    .pill.selected { background: rgba(239,68,68,0.2); border-color: var(--red); color: #fecaca; font-weight: 600; }
+    .h2h-row { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--card-border); font-size: 0.82rem; align-items: center; }
+    .h2h-row:last-child { border-bottom: none; }
+    .pts-tag { font-weight: 700; color: var(--green); font-size: 0.75rem; }
+    .status-msg { text-align: center; font-size: 0.85rem; margin-top: 10px; color: var(--accent); }
+    .warn { color: var(--amber); font-size: 0.78rem; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ FE GEN4 PREDICTOR</h1>
+  <span id="userBadge" class="badge">Not Logged In</span>
+</header>
+
+<div id="loginView" class="container">
+  <div class="card">
+    <h2>Welcome to Season 13 (2027)</h2>
+    <p style="color:var(--muted); font-size:0.88rem; margin-top:0;">Select your driver profile and enter your shared league PIN.</p>
+    <label>Who are you?</label>
+    <select id="loginPlayer"></select>
+    <label>League PIN</label>
+    <input type="password" id="loginPin" inputmode="numeric" placeholder="Enter 4-digit PIN" />
+    <button onclick="handleLogin()">Enter Paddock</button>
+    <div id="loginError" class="status-msg" style="color:var(--red);"></div>
+  </div>
+</div>
+
+<div id="appView" class="container hidden">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">Season Standings</h2>
+      <span id="syncStatus" style="font-size:0.75rem; color:var(--muted);">Synced</span>
+    </div>
+    <div id="scoreboard" class="scoreboard"></div>
+  </div>
+
+  <div id="tab-picks" class="tab-panel">
+    <div class="card">
+      <h2>Submit Race Picks</h2>
+      <label>Select Round</label>
+      <select id="pickRound" onchange="onPickRoundChange()"></select>
+      <div id="existingPickNotice" class="warn hidden"></div>
+
+      <label>🥇 P1 Winner (5 pts exact / 2 pts podium)</label>
+      <select id="pickP1" class="driver-select"></select>
+
+      <label>🥈 P2 Second Place (5 pts exact / 2 pts podium)</label>
+      <select id="pickP2" class="driver-select"></select>
+
+      <label>🥉 P3 Third Place (5 pts exact / 2 pts podium)</label>
+      <select id="pickP3" class="driver-select"></select>
+
+      <label>🏆 Top Team of the Race (3 pts)</label>
+      <select id="pickTeam" class="team-select"></select>
+
+      <label>0️⃣ Zero-Pointer: Driver Scoring 0 Pts (3 pts)</label>
+      <select id="pickZero"></select>
+      <div id="zeroRuleHint" class="warn"></div>
+
+      <label>⏱️ Pole Position (2 pts)</label>
+      <select id="pickPole" class="driver-select"></select>
+
+      <label>🚀 Biggest Mover / Most Places Gained (3 pts)</label>
+      <select id="pickMover" class="driver-select"></select>
+
+      <label>🟡 Safety Car or Full Course Yellow? (1 pt)</label>
+      <select id="pickSC">
+        <option value="Yes">Yes</option>
+        <option value="No">No</option>
+      </select>
+
+      <button id="submitPickBtn" onclick="submitPrediction()">Save My Picks</button>
+      <div id="pickStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <div id="tab-history" class="tab-panel hidden">
+    <div class="card">
+      <h2>Round Breakdown & Head-to-Head</h2>
+      <label>Inspect Round</label>
+      <select id="viewRound" onchange="renderRoundComparison()"></select>
+      <div id="comparisonContainer" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <div id="tab-results" class="tab-panel hidden">
+    <div class="card">
+      <h2>Enter Official Race Classification</h2>
+      <p style="color:var(--muted); font-size:0.82rem; margin-top:0;">Enter the official post-race results once to auto-grade both players.</p>
+      <label>Round to Grade</label>
+      <select id="resRound" onchange="prefillResultForm()"></select>
+      <label>🥇 Official P1</label>
+      <select id="resP1" class="driver-select"></select>
+      <label>🥈 Official P2</label>
+      <select id="resP2" class="driver-select"></select>
+      <label>🥉 Official P3</label>
+      <select id="resP3" class="driver-select"></select>
+      <label>🏆 Top Scoring Team</label>
+      <select id="resTeam" class="team-select"></select>
+      <label>⏱️ Pole Position</label>
+      <select id="resPole" class="driver-select"></select>
+      <label>🚀 Biggest Mover</label>
+      <select id="resMover" class="driver-select"></select>
+      <label>🟡 Safety Car / FCY Deployed?</label>
+      <select id="resSC">
+        <option value="Yes">Yes</option>
+        <option value="No">No</option>
+      </select>
+      <label>0️⃣ Tap ALL Drivers Who Scored 0 Points (P11+ or DNF)</label>
+      <div id="zeroPills" class="pill-grid"></div>
+      <button id="submitResBtn" onclick="submitResult()">Save & Auto-Grade Round</button>
+      <div id="resStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <div id="tab-rules" class="tab-panel hidden">
+    <div class="card">
+      <h2>Scoring & League Rules</h2>
+      <ul style="color:var(--muted); font-size:0.88rem; line-height:1.6; padding-left:18px;">
+        <li><strong>P1, P2, P3:</strong> 5 pts for exact spot; 2 pts if on the podium in a different spot.</li>
+        <li><strong>Top Team:</strong> 3 pts for the constructor scoring the most points in that race.</li>
+        <li><strong>Zero-Pointer:</strong> 3 pts if your driver finishes P11 or lower (or DNFs). <em>Cooldown:</em> Cannot pick the same Zero-Pointer two rounds in a row!</li>
+        <li><strong>Pole Position:</strong> 2 pts for qualifying pole winner.</li>
+        <li><strong>Biggest Mover:</strong> 3 pts for gaining the most places from grid to flag.</li>
+        <li><strong>Safety Car / FCY:</strong> 1 pt for Yes/No.</li>
+        <li><strong>Anti-Peek:</strong> Opponent picks stay hidden until both players submit (or the result is posted).</li>
+      </ul>
+      <button class="secondary" onclick="logout()">Switch Player / Log Out</button>
+    </div>
+  </div>
+</div>
+
+<div id="bottomNav" class="nav hidden">
+  <button class="active" onclick="switchTab('picks', this)">🎯 Picks</button>
+  <button onclick="switchTab('history', this)">📊 Compare</button>
+  <button onclick="switchTab('results', this)">🏁 Grade</button>
+  <button onclick="switchTab('rules', this)">📜 Rules</button>
+</div>
+<script>
+const SCRIPT_URL = [
+  "https:", "", "https://google.com", "macros", "s",
+  "AKfycbzTgYb5chvotsvThWQSioYv9vrPy9-PUhlAFKj5N9NoZ1Y-LHb0utQ0Q4C5roNvPl4HJw",
+  "exec"
+].join("/");
+const PLAYERS = ["Daniel", "Ian"];
+const SHARED_PIN = "2901";
+
+const RACES = [
+  { id: "R01", name: "R01 · Mexico City (16 Jan)" },
+  { id: "R02", name: "R02 · Austin COTA (06 Feb)" },
+  { id: "R03", name: "R03 · Miami (20 Feb)" },
+  { id: "R04", name: "R04 · São Paulo (13 Mar)" },
+  { id: "R05", name: "R05 · Sanya (03 Apr)" },
+  { id: "R06", name: "R06 · Jeddah Race 1 (16 Apr)" },
+  { id: "R07", name: "R07 · Jeddah Race 2 (17 Apr)" },
+  { id: "R08", name: "R08 · Monaco Race 1 (01 May)" },
+  { id: "R09", name: "R09 · Monaco Race 2 (02 May)" },
+  { id: "R10", name: "R10 · Berlin Race 1 (08 May)" },
+  { id: "R11", name: "R11 · Berlin Race 2 (09 May)" },
+  { id: "R12", name: "R12 · Brands Hatch Race 1 (29 May)" },
+  { id: "R13", name: "R13 · Brands Hatch Race 2 (30 May)" },
+  { id: "R14", name: "R14 · Zandvoort Race 1 (18 Jun)" },
+  { id: "R15", name: "R15 · Zandvoort Race 2 (19 Jun)" },
+  { id: "R16", name: "R16 · Madrid Race 1 (26 Jun)" },
+  { id: "R17", name: "R17 · Madrid Race 2 (27 Jun)" },
+  { id: "R18", name: "R18 · Shanghai Race 1 (10 Jul)" },
+  { id: "R19", name: "R19 · Shanghai Race 2 (11 Jul)" },
+  { id: "R20", name: "R20 · Tokyo Finale R1 (24 Jul)" },
+  { id: "R21", name: "R21 · Tokyo Finale R2 (25 Jul)" }
+];
+
+const TEAMS = [
+  "Andretti Formula E", "Citroën Racing", "CUPRA KIRO", "Fortescue Zero Racing",
+  "Fusion Formula E Team", "Jaguar TCS Racing", "Lola Formula E Team", "Mahindra Racing",
+  "Nissan Formula E Team", "Opel GSE Formula E Team", "Paysafe Envision Formula E", "Porsche Formula E Team"
+];
+
+const DRIVERS = [
+  "Pascal Wehrlein (Porsche)", "Nico Müller (Porsche)",
+  "Antonio Félix da Costa (Jaguar)", "Stoffel Vandoorne (Jaguar)",
+  "Jean-Éric Vergne (Citroën)", "Nick Cassidy (Citroën)",
+  "Oliver Rowland (Nissan)", "Zane Maloney (Nissan)",
+  "Jake Dennis (Andretti)", "Felipe Drugovich (Andretti)",
+  "Mitch Evans (Opel GSE)", "Théo Pourchaire (Opel GSE)",
+  "Nyck de Vries (Mahindra)", "Edoardo Mortara (Mahindra)",
+  "Maximilian Günther (Envision)", "Zak O'Sullivan (Envision)",
+  "Pepe Martí (CUPRA KIRO)", "Jake Hughes (CUPRA KIRO)",
+  "Dan Ticktum (Fortescue Zero)", "Fortescue Zero #30 (TBA)",
+  "Robert Shwartzman (Lola)", "Enzo Fittipaldi (Lola)",
+  "Ayhancan Güven (Fusion)", "Fusion #26 (TBA)"
+];
+
+let currentUser = localStorage.getItem("fe_user") || "";
+let state = { predictions: new Array(), results: new Array() };
+
+function init() {
+  const loginSel = document.getElementById("loginPlayer");
+  PLAYERS.forEach(p => loginSel.add(new Option(p, p)));
+
+  ["pickRound", "viewRound", "resRound"].forEach(id => {
+    const el = document.getElementById(id);
+    RACES.forEach(r => el.add(new Option(r.name, r.id)));
+  });
+
+  document.querySelectorAll(".driver-select").forEach(el => {
+    DRIVERS.forEach(d => el.add(new Option(d, d)));
+  });
+
+  document.querySelectorAll(".team-select").forEach(el => {
+    TEAMS.forEach(t => el.add(new Option(t, t)));
+  });
+
+  const pillBox = document.getElementById("zeroPills");
+  DRIVERS.forEach(d => {
+    const div = document.createElement("div");
+    div.className = "pill";
+    div.textContent = d.split(" (").at(0);
+    div.dataset.driver = d;
+    div.onclick = () => div.classList.toggle("selected");
+    pillBox.appendChild(div);
+  });
+
+  if (currentUser && PLAYERS.includes(currentUser)) showApp();
+}
+
+function handleLogin() {
+  const p = document.getElementById("loginPlayer").value;
+  const pin = document.getElementById("loginPin").value.trim();
+  if (pin !== SHARED_PIN) {
+    document.getElementById("loginError").textContent = "Incorrect PIN.";
+    return;
+  }
+  currentUser = p;
+  localStorage.setItem("fe_user", p);
+  showApp();
+}
+
+function logout() {
+  localStorage.removeItem("fe_user");
+  location.reload();
+}
+
+async function showApp() {
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("appView").classList.remove("hidden");
+  document.getElementById("bottomNav").classList.remove("hidden");
+  document.getElementById("userBadge").textContent = currentUser;
+  await fetchData();
+}
+
+async function fetchData() {
+  document.getElementById("syncStatus").textContent = "Syncing...";
+  try {
+    const res = await fetch(SCRIPT_URL);
+    state = await res.json();
+    document.getElementById("syncStatus").textContent = "Live ✓";
+  } catch (err) {
+    document.getElementById("syncStatus").textContent = "Offline / Check URL";
+  }
+  autoSelectNextRound();
+  renderScoreboard();
+  onPickRoundChange();
+  renderRoundComparison();
+  prefillResultForm();
+}
+function autoSelectNextRound() {
+  const gradedIds = new Set(state.results.map(r => r.round));
+  const nextRace = RACES.find(r => !gradedIds.has(r.id)) || RACES.at(-1);
+  document.getElementById("pickRound").value = nextRace.id;
+  document.getElementById("resRound").value = nextRace.id;
+  const latestGraded = [...state.results].pop();
+  document.getElementById("viewRound").value = latestGraded ? latestGraded.round : nextRace.id;
+}
+
+function gradePrediction(pred, res) {
+  if (!pred || !res) return { total: 0, breakdown: {} };
+  let breakdown = { p1: 0, p2: 0, p3: 0, topTeam: 0, zeroPoints: 0, pole: 0, biggestMover: 0, safetyCar: 0 };
+  const podium = [res.p1, res.p2, res.p3];
+
+  if (pred.p1 === res.p1) breakdown.p1 = 5;
+  else if (podium.includes(pred.p1)) breakdown.p1 = 2;
+
+  if (pred.p2 === res.p2) breakdown.p2 = 5;
+  else if (podium.includes(pred.p2)) breakdown.p2 = 2;
+
+  if (pred.p3 === res.p3) breakdown.p3 = 5;
+  else if (podium.includes(pred.p3)) breakdown.p3 = 2;
+
+  if (pred.topTeam === res.topTeam) breakdown.topTeam = 3;
+  if (pred.pole === res.pole) breakdown.pole = 2;
+  if (pred.biggestMover === res.biggestMover) breakdown.biggestMover = 3;
+  if (pred.safetyCar === res.safetyCar) breakdown.safetyCar = 1;
+
+  let zeroArr = new Array();
+  try { zeroArr = JSON.parse(res.zeroPointsList || "[]"); } catch (e) {}
+  if (zeroArr.includes(pred.zeroPoints)) breakdown.zeroPoints = 3;
+
+  const total = Object.values(breakdown).reduce((a, b) => a + b, 0);
+  return { total, breakdown };
+}
+
+function renderScoreboard() {
+  const totals = {};
+  const roundWins = {};
+  PLAYERS.forEach(p => { totals[p] = 0; roundWins[p] = 0; });
+
+  state.results.forEach(res => {
+    let roundScores = {};
+    PLAYERS.forEach(p => {
+      const pred = state.predictions.find(x => x.round === res.round && x.player === p);
+      const pts = gradePrediction(pred, res).total;
+      totals[p] += pts;
+      roundScores[p] = pts;
+    });
+    const p1Name = PLAYERS.at(0);
+    const p2Name = PLAYERS.at(1);
+    if (roundScores[p1Name] > roundScores[p2Name]) roundWins[p1Name]++;
+    else if (roundScores[p2Name] > roundScores[p1Name]) roundWins[p2Name]++;
+  });
+
+  document.getElementById("scoreboard").innerHTML = PLAYERS.map(p => `
+    <div class="score-box">
+      <div class="name">${p}</div>
+      <div class="pts">${totals[p]}</div>
+      <div class="wins">${roundWins[p]} Round Wins</div>
+    </div>
+  `).join("");
+}
+
+function onPickRoundChange() {
+  const roundId = document.getElementById("pickRound").value;
+  const roundIdx = RACES.findIndex(r => r.id === roundId);
+  const prevRoundId = roundIdx > 0 ? RACES.at(roundIdx - 1).id : null;
+
+  let bannedZeroDriver = "";
+  if (prevRoundId) {
+    const prevPick = state.predictions.find(x => x.round === prevRoundId && x.player === currentUser);
+    if (prevPick) bannedZeroDriver = prevPick.zeroPoints;
+  }
+
+  const zeroSel = document.getElementById("pickZero");
+  zeroSel.innerHTML = "";
+  DRIVERS.forEach(d => {
+    if (d !== bannedZeroDriver) zeroSel.add(new Option(d, d));
+  });
+
+  document.getElementById("zeroRuleHint").textContent = bannedZeroDriver
+    ? `Cooldown active: ${bannedZeroDriver.split(" (").at(0)} is locked out this round because you picked them in ${prevRoundId}.`
+    : "";
+
+  const existing = state.predictions.find(x => x.round === roundId && x.player === currentUser);
+  const notice = document.getElementById("existingPickNotice");
+  if (existing) {
+    notice.classList.remove("hidden");
+    notice.textContent = "You already submitted picks for this round. Saving again will update them.";
+    document.getElementById("pickP1").value = existing.p1;
+    document.getElementById("pickP2").value = existing.p2;
+    document.getElementById("pickP3").value = existing.p3;
+    document.getElementById("pickTeam").value = existing.topTeam;
+    if (existing.zeroPoints !== bannedZeroDriver) zeroSel.value = existing.zeroPoints;
+    document.getElementById("pickPole").value = existing.pole;
+    document.getElementById("pickMover").value = existing.biggestMover;
+    document.getElementById("pickSC").value = existing.safetyCar;
+  } else {
+    notice.classList.add("hidden");
+  }
+}
+
+async function submitPrediction() {
+  const p1 = document.getElementById("pickP1").value;
+  const p2 = document.getElementById("pickP2").value;
+  const p3 = document.getElementById("pickP3").value;
+
+  if (new Set([p1, p2, p3]).size < 3) {
+    document.getElementById("pickStatus").textContent = "⚠️ P1, P2, and P3 must be 3 different drivers!";
+    return;
+  }
+
+  const btn = document.getElementById("submitPickBtn");
+  btn.disabled = true;
+  document.getElementById("pickStatus").textContent = "Saving to Google Sheets...";
+
+  const payload = {
+    type: "prediction",
+    round: document.getElementById("pickRound").value,
+    player: currentUser,
+    p1, p2, p3,
+    topTeam: document.getElementById("pickTeam").value,
+    zeroPoints: document.getElementById("pickZero").value,
+    pole: document.getElementById("pickPole").value,
+    biggestMover: document.getElementById("pickMover").value,
+    safetyCar: document.getElementById("pickSC").value
+  };
+
+  await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+  document.getElementById("pickStatus").textContent = "✅ Picks locked in!";
+  btn.disabled = false;
+  await fetchData();
+}
+
+function renderRoundComparison() {
+  const roundId = document.getElementById("viewRound").value;
+  const p1Name = PLAYERS.at(0);
+  const p2Name = PLAYERS.at(1);
+  const pA = state.predictions.find(x => x.round === roundId && x.player === p1Name);
+  const pB = state.predictions.find(x => x.round === roundId && x.player === p2Name);
+  const res = state.results.find(x => x.round === roundId);
+  const box = document.getElementById("comparisonContainer");
+
+  const showOpponent = Boolean(pA && pB) || Boolean(res);
+  const gA = gradePrediction(pA, res);
+  const gB = gradePrediction(pB, res);
+
+  const fields = [
+    { key: "p1", label: "🥇 P1" }, { key: "p2", label: "🥈 P2" },
+    { key: "p3", label: "🥉 P3" }, { key: "topTeam", label: "🏆 Top Team" },
+    { key: "zeroPoints", label: "0️⃣ Zero Pts" }, { key: "pole", label: "⏱️ Pole" },
+    { key: "biggestMover", label: "🚀 Mover" }, { key: "safetyCar", label: "🟡 SC/FCY" }
+  ];
+
+  const short = val => val ? val.split(" (").at(0) : "—";
+  const formatCell = (predObj, player, key, gradeObj) => {
+    if (!predObj) return `<span style="color:var(--muted)">Pending</span>`;
+    if (player !== currentUser && !showOpponent) return `🔒 Hidden`;
+    const pts = res ? ` <span class="pts-tag">+${gradeObj.breakdown[key]}</span>` : "";
+    return `${short(predObj[key])}${pts}`;
+  };
+
+  let html = `
+    <div class="h2h-row" style="font-weight:700; color:var(--accent);">
+      <div>Category</div>
+      <div>${p1Name} ${res ? `(${gA.total})` : ""}</div>
+      <div>${p2Name} ${res ? `(${gB.total})` : ""}</div>
+    </div>
+  `;
+
+  fields.forEach(f => {
+    html += `
+      <div class="h2h-row">
+        <div style="color:var(--muted)">${f.label}</div>
+        <div>${formatCell(pA, p1Name, f.key, gA)}</div>
+        <div>${formatCell(pB, p2Name, f.key, gB)}</div>
+      </div>
+    `;
+  });
+
+  if (!showOpponent && (pA || pB)) {
+    html += `<p class="warn">Anti-peek active: Opponent picks unlock once both players submit for ${roundId}.</p>`;
+  }
+  box.innerHTML = html;
+}
+
+function prefillResultForm() {
+  const roundId = document.getElementById("resRound").value;
+  const existing = state.results.find(x => x.round === roundId);
+  let zeroArr = new Array();
+
+  if (existing) {
+    document.getElementById("resP1").value = existing.p1;
+    document.getElementById("resP2").value = existing.p2;
+    document.getElementById("resP3").value = existing.p3;
+    document.getElementById("resTeam").value = existing.topTeam;
+    document.getElementById("resPole").value = existing.pole;
+    document.getElementById("resMover").value = existing.biggestMover;
+    document.getElementById("resSC").value = existing.safetyCar;
+    try { zeroArr = JSON.parse(existing.zeroPointsList || "[]"); } catch (e) {}
+  }
+
+  document.querySelectorAll("#zeroPills .pill").forEach(pill => {
+    pill.classList.toggle("selected", zeroArr.includes(pill.dataset.driver));
+  });
+}
+
+async function submitResult() {
+  const btn = document.getElementById("submitResBtn");
+  btn.disabled = true;
+  document.getElementById("resStatus").textContent = "Grading round...";
+
+  const zeroPointsList = Array.from(document.querySelectorAll("#zeroPills .pill.selected"))
+    .map(el => el.dataset.driver);
+
+  const payload = {
+    type: "result",
+    round: document.getElementById("resRound").value,
+    p1: document.getElementById("resP1").value,
+    p2: document.getElementById("resP2").value,
+    p3: document.getElementById("resP3").value,
+    topTeam: document.getElementById("resTeam").value,
+    pole: document.getElementById("resPole").value,
+    biggestMover: document.getElementById("resMover").value,
+    safetyCar: document.getElementById("resSC").value,
+    zeroPointsList
+  };
+
+  await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+  document.getElementById("resStatus").textContent = "🏁 Official result saved & scores updated!";
+  btn.disabled = false;
+  await fetchData();
+}
+
+function switchTab(tabName, btnEl) {
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+  document.getElementById("tab-" + tabName).classList.remove("hidden");
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  btnEl.classList.add("active");
+}
+
+init();
+</script>
+</body>
+</html>
+
